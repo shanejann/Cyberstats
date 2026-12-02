@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Day, completeHabit, undoHabit, UNDO_MS, COFFEE, MEAL, SNACK, changeMeters, createDay, ensureToday, meters, score, emptyStore, dateKey } from './model'
 import { moodPhrase } from './mood'
+import { habitStreak, happiness, happinessTone, taskStreak } from './stats'
 
 const T0 = new Date(2026, 5, 10, 9, 0).getTime()
 const base = (over: Partial<Day> = {}): Day => ({ ...createDay('2026-06-10', T0), ...over })
@@ -116,5 +117,37 @@ describe('habit undo', () => {
     expect(undoHabit(done, 'brush', T0 + UNDO_MS)).toBe(done)
     const coffee = changeMeters(done, T0 + 1000, COFFEE())
     expect(undoHabit(coffee, 'brush', T0 + 2000)).toBe(coffee)
+  })
+})
+
+describe('stats', () => {
+  const NOW = new Date(2026, 5, 10, 12).getTime()
+  const mk = (date: string, over: Partial<Day> = {}): Day => ({ ...createDay(date, NOW), date, ...over })
+  const allHabits = { brush: true, exercise: true, shower: true, dress: true }
+  const store = (days: Day[]) => ({ version: 1 as const, days: Object.fromEntries(days.map((d) => [d.date, d])) })
+
+  it('habit streak counts consecutive full days; unfinished today does not break it', () => {
+    const s = store([mk('2026-06-10'), mk('2026-06-09', { habits: allHabits }), mk('2026-06-08', { habits: allHabits }), mk('2026-06-06', { habits: allHabits })])
+    expect(habitStreak(s, NOW)).toBe(2)
+    const s2 = store([mk('2026-06-10', { habits: allHabits }), mk('2026-06-09', { habits: allHabits })])
+    expect(habitStreak(s2, NOW)).toBe(2)
+    expect(habitStreak(store([mk('2026-06-10'), mk('2026-06-09')]), NOW)).toBe(0)
+  })
+  it('task streak: success run, failure run, and pending today', () => {
+    const done = [{ id: 'a', text: 'a', done: true }]
+    const open = [{ id: 'b', text: 'b', done: false }]
+    const fail = store([mk('2026-06-10', { todos: open }), mk('2026-06-09', { todos: open }), mk('2026-06-08', { todos: open }), mk('2026-06-07', { todos: done })])
+    expect(taskStreak(fail, NOW)).toEqual({ kind: 'failure', days: 2 })
+    const win = store([mk('2026-06-10', { todos: done }), mk('2026-06-09', { todos: done }), mk('2026-06-08', { todos: open })])
+    expect(taskStreak(win, NOW)).toEqual({ kind: 'success', days: 2 })
+    expect(taskStreak(store([mk('2026-06-10')]), NOW)).toEqual({ kind: null, days: 0 })
+  })
+  it('happiness maps -20..20 to 0..100 over 14 days and picks tones', () => {
+    expect(happiness(store([mk('2026-06-10', { startMood: -20 })]), NOW)).toBe(0)
+    expect(happiness(store([mk('2026-06-10', { startMood: 20 })]), NOW)).toBe(100)
+    const s = store([mk('2026-06-10', { startMood: 20 }), mk('2026-06-09', { startMood: -20 }), mk('2026-05-01', { startMood: -20 })])
+    expect(happiness(s, NOW)).toBe(50)
+    expect(happiness(store([]), NOW)).toBeNull()
+    expect([10, 40, 60, 80, 95].map(happinessTone)).toEqual(['bad', 'warn', 'ok', 'good', 'good'])
   })
 })

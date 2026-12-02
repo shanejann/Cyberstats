@@ -291,3 +291,29 @@ body::after {
   animation: drain 5s linear forwards; animation-delay: var(--elapsed, 0ms);
 }
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---------- history extras ---------- */
+.stats { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 14px; margin-bottom: 22px; }
+.stat {
+  --h: var(--aqua); text-align: center; padding: 14px 10px 12px;
+  border: 1px solid var(--h); background: color-mix(in srgb, var(--h) 8%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--h) 40%, transparent);
+  color: var(--h); transition: color 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+.stat.tone-bad { --h: var(--crit); }
+.stat.tone-warn { --h: var(--warn); }
+.stat.tone-good { --h: var(--good); }
+.stat-label { font-size: 11px; letter-spacing: 0.22em; color: var(--text-dim); }
+.stat-value { font-family: var(--mono); font-size: 26px; margin: 6px 0 4px; text-shadow: 0 0 10px var(--h); }
+.stat.big .stat-value { font-size: 40px; }
+.stat-sub { font-size: 10px; letter-spacing: 0.2em; color: var(--text-dim); }
+
+/* ---------- trend chart ---------- */
+.trend-chart { width: 100%; max-width: 1000px; height: auto; display: block; }
+.trend-grid { stroke: var(--line); stroke-width: 1; }
+.trend-grid.zero { stroke: var(--line-bright); stroke-dasharray: 4 4; }
+.trend-ylabel, .trend-xlabel { fill: var(--text-dim); font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; }
+.trend-line { fill: none; stroke: var(--aqua); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--aqua)); }
+.trend-dot { fill: var(--aqua); stroke: var(--bg); stroke-width: 2; filter: drop-shadow(0 0 4px var(--aqua)); }
+.trend-dot.tone-good { fill: var(--good); filter: drop-shadow(0 0 4px var(--good)); }
+.trend-dot.tone-bad { fill: var(--bad); filter: drop-shadow(0 0 4px var(--bad)); }

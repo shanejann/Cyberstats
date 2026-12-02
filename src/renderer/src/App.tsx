@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { HistoryView } from './components/HistoryView'
 import { StatusView } from './components/StatusView'
+import { TrendView } from './components/TrendView'
 import { useStore } from './lib/useStore'
 
-type Tab = 'status' | 'history'
+type Tab = 'status' | 'history' | 'trend'
 
 export default function App(): React.JSX.Element {
   const { store, now, today, actions } = useStore()
@@ -17,7 +18,7 @@ export default function App(): React.JSX.Element {
           STATUS<span className="slash">//</span>TODO
         </div>
         <nav className="tabs" role="tablist">
-          {(['status', 'history'] as Tab[]).map((t) => (
+          {(['status', 'history', 'trend'] as Tab[]).map((t) => (
             <button
               key={t}
               role="tab"
@@ -30,7 +31,7 @@ export default function App(): React.JSX.Element {
           ))}
         </nav>
         <span className="today">
-          {new Date(now).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase()}
+          {new Date(now).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}
         </span>
       </header>
       <main className="content">
@@ -38,8 +39,10 @@ export default function App(): React.JSX.Element {
           <p className="empty big">INITIALISING…</p>
         ) : tab === 'status' ? (
           <StatusView day={store.days[today]} now={now} actions={actions} />
-        ) : (
+        ) : tab === 'history' ? (
           <HistoryView store={store} now={now} />
+        ) : (
+          <TrendView store={store} now={now} />
         )}
       </main>
       <footer className="footer">

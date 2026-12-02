@@ -19,6 +19,20 @@ export function moodBucket(score: number): number {
 
 export const moodPhrase = (score: number): string => PHRASES[moodBucket(score)]
 
+/** Short words for the trend chart's y axis, one per 5 points. */
+const WORDS: Record<number, string> = {
+  [-4]: 'Fuming',
+  [-3]: 'Furious',
+  [-2]: 'Irritated',
+  [-1]: 'Low',
+  [0]: 'Okay',
+  [1]: 'Decent',
+  [2]: 'Happy',
+  [3]: 'Great',
+  [4]: 'Elated'
+}
+export const moodWord = (score: number): string => WORDS[moodBucket(score)]
+
 export type Face = 'angry' | 'sad' | 'neutral' | 'happy' | 'elated'
 
 export function moodFace(score: number): Face {

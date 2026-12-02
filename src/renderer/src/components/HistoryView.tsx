@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { type Store, dateKey, parseKey } from '../lib/model'
 import { CalendarPicker } from './CalendarPicker'
+import { StatTiles } from './StatTiles'
 import { StatusView } from './StatusView'
 import { Typed } from './Typed'
 
@@ -14,6 +15,7 @@ export function HistoryView({ store, now }: { store: Store; now: number }): Reac
   const day = selected ? store.days[selected] : undefined
 
   return (
+    <>
     <div className="history">
       <aside className="history-side">
         <h2 className="section-title">
@@ -23,6 +25,7 @@ export function HistoryView({ store, now }: { store: Store; now: number }): Reac
         <p className="hint">Read-only records of past days. Only days with data can be opened.</p>
       </aside>
       <div className="history-main">
+        <StatTiles store={store} now={now} />
         {day ? (
           <>
             <div className="history-banner">
@@ -36,5 +39,6 @@ export function HistoryView({ store, now }: { store: Store; now: number }): Reac
         )}
       </div>
     </div>
+    </>
   )
 }
