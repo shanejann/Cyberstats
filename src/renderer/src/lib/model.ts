@@ -13,6 +13,8 @@ export interface Todo {
   done: boolean
 }
 
+export type HabitId = 'brush' | 'exercise' | 'shower' | 'dress'
+
 export interface Day {
   date: string
   food: number
@@ -22,6 +24,10 @@ export interface Day {
   startMood: number
   events: LogEvent[]
   todos: Todo[]
+  /** one-off daily habits; absent on days saved before habits existed */
+  habits?: Partial<Record<HabitId, boolean>>
+  /** snapshot taken when the latest habit was completed, so it can be undone for UNDO_MS */
+  habitUndo?: { id: HabitId; at: number; food: number; energy: number; metersAt: number }
 }
 
 export interface Store {
@@ -100,6 +106,45 @@ export const SNACK = (): MeterChange => ({ food: (v) => v + 33 })
 export const COFFEE = (): MeterChange => ({ energy: (v) => v + 50 })
 export const RUN = (): MeterChange => ({ energy: (v) => v + 50 })
 
+export const HABITS: { id: HabitId; label: string; energy: number; mood: number }[] = [
+  { id: 'brush', label: 'Brush teeth', energy: 5, mood: 1 },
+  { id: 'exercise', label: 'Exercise', energy: -15, mood: 3 },
+  { id: 'shower', label: 'Shower', energy: 10, mood: 3 },
+  { id: 'dress', label: 'Put on work clothes', energy: 5, mood: 1 }
+]
+export const ALL_HABITS_BONUS = 1
+
+export const allHabitsDone = (day: Day): boolean => HABITS.every((h) => day.habits?.[h.id])
+
+export const UNDO_MS = 5000
+
+/** Only the latest habit can be undone, and only while nothing else has touched the meters since. */
+export function canUndoHabit(day: Day, id: HabitId, now: number): boolean {
+  const u = day.habitUndo
+  return !!u && u.id === id && !!day.habits?.[id] && now - u.at < UNDO_MS && day.metersAt === u.at
+}
+
+/** Marks a habit done and applies its energy effect. Idempotent: a done habit is returned unchanged. */
+export function completeHabit(day: Day, id: HabitId, now: number): Day {
+  const habit = HABITS.find((h) => h.id === id)
+  if (!habit || day.habits?.[id]) return day
+  const next = changeMeters(day, now, { energy: (v) => v + habit.energy })
+  return {
+    ...next,
+    habits: { ...day.habits, [id]: true },
+    habitUndo: { id, at: now, food: day.food, energy: day.energy, metersAt: day.metersAt }
+  }
+}
+
+/** Reverts a just-completed habit, restoring the exact meter state from before it (within UNDO_MS). */
+export function undoHabit(day: Day, id: HabitId, now: number): Day {
+  const u = day.habitUndo
+  if (!u || !canUndoHabit(day, id, now)) return day
+  const habits = { ...day.habits }
+  delete habits[id]
+  return { ...day, food: u.food, energy: u.energy, metersAt: u.metersAt, habits, habitUndo: undefined }
+}
+
 export function allDone(todos: Todo[]): boolean {
   return todos.every((t) => t.done)
 }
@@ -112,7 +157,9 @@ export function score(day: Day): number {
   const events = day.events.reduce((sum, e) => sum + e.mood, 0)
   const done = day.todos.filter((t) => t.done).length
   const bonus = day.todos.length > 0 && allDone(day.todos) ? ALL_DONE_BONUS : 0
-  return clamp(day.startMood + events + done + bonus, -SCORE_LIMIT, SCORE_LIMIT)
+  const habits =
+    HABITS.reduce((sum, h) => sum + (day.habits?.[h.id] ? h.mood : 0), 0) + (allHabitsDone(day) ? ALL_HABITS_BONUS : 0)
+  return clamp(day.startMood + events + done + bonus + habits, -SCORE_LIMIT, SCORE_LIMIT)
 }
 
 export function createDay(date: string, now: number, prev?: Day): Day {
@@ -124,6 +171,7 @@ export function createDay(date: string, now: number, prev?: Day): Day {
     metersAt: now,
     startMood,
     events: [],
+    habits: {},
     todos: (prev?.todos ?? []).filter((t) => !t.done).map((t) => ({ id: uid(), text: t.text, done: false }))
   }
 }

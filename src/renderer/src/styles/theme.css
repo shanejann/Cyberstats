@@ -262,3 +262,32 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- daily habits ---------- */
+.habits { display: flex; gap: 14px; --h: var(--aqua); }
+.habits.all-done { --h: var(--good); }
+.habit {
+  width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
+  color: var(--text-dim); background: rgba(111, 159, 174, 0.06);
+  border: 1px solid var(--line); cursor: pointer; transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.habit svg { width: 26px; height: 26px; }
+.habit:hover:not(:disabled) { color: var(--aqua); border-color: var(--aqua-dim); }
+.habit:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
+.habit:disabled:not(.done) { cursor: default; opacity: 0.6; }
+.habit.done {
+  color: var(--h); border-color: var(--h); cursor: default;
+  background: color-mix(in srgb, var(--h) 12%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--h) 55%, transparent);
+  filter: drop-shadow(0 0 3px var(--h));
+}
+
+/* undo window on a just-completed habit */
+.habit { position: relative; }
+.habit.undoable { cursor: pointer; }
+.habit.undoable::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px;
+  background: var(--h); box-shadow: 0 0 6px var(--h); transform-origin: left;
+  animation: drain 5s linear forwards; animation-delay: var(--elapsed, 0ms);
+}
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }

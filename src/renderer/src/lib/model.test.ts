@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Day, COFFEE, MEAL, SNACK, changeMeters, createDay, ensureToday, meters, score, emptyStore, dateKey } from './model'
+import { type Day, completeHabit, undoHabit, UNDO_MS, COFFEE, MEAL, SNACK, changeMeters, createDay, ensureToday, meters, score, emptyStore, dateKey } from './model'
 import { moodPhrase } from './mood'
 
 const T0 = new Date(2026, 5, 10, 9, 0).getTime()
@@ -73,5 +73,48 @@ describe('phrases', () => {
     expect(moodPhrase(0)).toMatch(/OK/)
     expect(moodPhrase(-20)).toMatch(/fuming/)
     expect(moodPhrase(8)).toMatch(/solid/)
+  })
+})
+
+describe('habits', () => {
+  it('applies energy and score once; cannot be repeated', () => {
+    let d = base({ energy: 50, metersAt: T0 })
+    d = completeHabit(d, 'exercise', T0)
+    expect(d.energy).toBe(35)
+    expect(score(d)).toBe(3)
+    expect(completeHabit(d, 'exercise', T0)).toBe(d)
+  })
+  it('clamps energy at 0 and gives +1 bonus when all four are done (total 9)', () => {
+    let d = base({ energy: 5, metersAt: T0 })
+    d = completeHabit(d, 'exercise', T0)
+    expect(d.energy).toBe(0)
+    for (const id of ['brush', 'shower', 'dress'] as const) d = completeHabit(d, id, T0)
+    expect(score(d)).toBe(1 + 3 + 3 + 1 + 1)
+  })
+  it('resets on a new day and tolerates old data without habits', () => {
+    const done = completeHabit(base(), 'brush', T0)
+    const next = ensureToday({ version: 1, days: { '2026-06-10': done } }, new Date(2026, 5, 11, 8).getTime())
+    expect(next.days['2026-06-11'].habits).toEqual({})
+    const { habits: _h, ...legacy } = base()
+    expect(score(legacy as Day)).toBe(0)
+  })
+})
+
+describe('habit undo', () => {
+  it('restores exact meters within 5s, even when the energy was clamped', () => {
+    const d0 = base({ energy: 5, metersAt: T0 })
+    const done = completeHabit(d0, 'exercise', T0)
+    expect(done.energy).toBe(0)
+    const undone = undoHabit(done, 'exercise', T0 + UNDO_MS - 1)
+    expect(undone.energy).toBe(5)
+    expect(undone.metersAt).toBe(T0)
+    expect(undone.habits?.exercise).toBeUndefined()
+    expect(score(undone)).toBe(0)
+  })
+  it('locks after 5s or once other meter changes happen', () => {
+    const done = completeHabit(base(), 'brush', T0)
+    expect(undoHabit(done, 'brush', T0 + UNDO_MS)).toBe(done)
+    const coffee = changeMeters(done, T0 + 1000, COFFEE())
+    expect(undoHabit(coffee, 'brush', T0 + 2000)).toBe(coffee)
   })
 })

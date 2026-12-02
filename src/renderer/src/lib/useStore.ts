@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  type Day, type MeterChange, type Mood, type Store,
-  changeMeters, dateKey, emptyStore, ensureToday, normalizeStore, uid
+  type Day, type HabitId, type MeterChange, type Mood, type Store,
+  changeMeters, completeHabit, dateKey, emptyStore, ensureToday, normalizeStore, uid, undoHabit
 } from './model'
 
 declare global {
@@ -62,6 +62,8 @@ export function useStore() {
 
   const actions = {
     adjustMeters: (change: MeterChange) => updateToday((d) => changeMeters(d, Date.now(), change)),
+    completeHabit: (id: HabitId) => updateToday((d) => completeHabit(d, id, Date.now())),
+    undoHabit: (id: HabitId) => updateToday((d) => undoHabit(d, id, Date.now())),
     addEvent: (text: string, mood: Mood) =>
       updateToday((d) => ({ ...d, events: [{ id: uid(), at: Date.now(), text, mood }, ...d.events] })),
     addTodo: (text: string) => updateToday((d) => ({ ...d, todos: [...d.todos, { id: uid(), text, done: false }] })),
