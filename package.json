@@ -1,5 +1,6 @@
 {
-  "name": "status-todo",
+  "name": "cyber-stats",
+  "author": "Shane Jann <shanejann@gmail.com>",
   "version": "0.1.0",
   "description": "Cyberpunk status & to-do tracker",
   "main": "./out/main/index.js",
@@ -13,8 +14,8 @@
     "release": "electron-vite build && electron-builder --win"
   },
   "build": {
-    "appId": "com.statustodo.app",
-    "productName": "Status Todo",
+    "appId": "com.cyberstats.app",
+    "productName": "Cyber Stats",
     "directories": { "output": "dist" },
     "files": ["out/**/*", "package.json"],
     "extraResources": [{ "from": "resources/icon.ico", "to": "icon.ico" }],
