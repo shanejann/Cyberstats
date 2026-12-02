@@ -10,7 +10,7 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "dist": "electron-vite build && electron-builder --win"
+    "release": "electron-vite build && electron-builder --win"
   },
   "build": {
     "appId": "com.statustodo.app",
