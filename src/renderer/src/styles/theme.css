@@ -293,6 +293,7 @@ body::after {
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* ---------- history extras ---------- */
+.history-top { display: flex; justify-content: flex-end; max-width: 1200px; margin-bottom: 14px; }
 .stats { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 14px; margin-bottom: 22px; }
 .stat {
   --h: var(--aqua); text-align: center; padding: 14px 10px 12px;

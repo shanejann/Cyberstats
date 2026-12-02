@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { promises as fs } from 'node:fs'
 
@@ -30,6 +30,22 @@ ipcMain.handle('store:reveal', async () => {
   } catch {
     await shell.openPath(app.getPath('userData'))
   }
+})
+
+ipcMain.handle('store:export', async (e, data: unknown) => {
+  const n = new Date()
+  const p2 = (x: number): string => String(x).padStart(2, '0')
+  const name = `status-todo-${n.getFullYear()}-${p2(n.getMonth() + 1)}-${p2(n.getDate())}.json`
+  const opts = {
+    title: 'Export Status // Todo data',
+    defaultPath: join(app.getPath('documents'), name),
+    filters: [{ name: 'JSON', extensions: ['json'] }]
+  }
+  const win = BrowserWindow.fromWebContents(e.sender)
+  const { canceled, filePath } = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+  if (canceled || !filePath) return false
+  await atomicWrite(filePath, JSON.stringify(data, null, 2))
+  return true
 })
 
 function createWindow(): void {

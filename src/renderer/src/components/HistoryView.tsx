@@ -13,9 +13,22 @@ export function HistoryView({ store, now }: { store: Store; now: number }): Reac
   const [selected, setSelected] = useState<string | null>(past[past.length - 1] ?? null)
 
   const day = selected ? store.days[selected] : undefined
+  const [exported, setExported] = useState(false)
+
+  const doExport = async (): Promise<void> => {
+    if (await window.api.exportData(store)) {
+      setExported(true)
+      window.setTimeout(() => setExported(false), 2500)
+    }
+  }
 
   return (
     <>
+    <div className="history-top">
+      <button type="button" className="btn" onClick={() => void doExport()}>
+        {exported ? 'EXPORTED ✓' : 'EXPORT DATA'}
+      </button>
+    </div>
     <div className="history">
       <aside className="history-side">
         <h2 className="section-title">
