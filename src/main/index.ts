@@ -2,6 +2,12 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { promises as fs } from 'node:fs'
 
+// Pin the data folder so it stays %APPDATA%\status-todo regardless of productName
+app.setPath('userData', join(app.getPath('appData'), 'status-todo'))
+
+const iconPath = (): string =>
+  app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(__dirname, '../../resources/icon.ico')
+
 const dataFile = (): string => join(app.getPath('userData'), 'status-todo.json')
 
 async function atomicWrite(file: string, data: string): Promise<void> {
@@ -57,7 +63,7 @@ function createWindow(): void {
     backgroundColor: '#04090f',
     autoHideMenuBar: true,
     title: 'STATUS // TODO',
-    icon: join(__dirname, '../../resources/icon.ico'),
+    icon: iconPath(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
