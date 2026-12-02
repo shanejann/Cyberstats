@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type Day, completeHabit, undoHabit, UNDO_MS, COFFEE, MEAL, SNACK, changeMeters, createDay, ensureToday, meters, score, emptyStore, dateKey } from './model'
-import { moodPhrase } from './mood'
+import { type Day, setScore, completeHabit, undoHabit, UNDO_MS, COFFEE, MEAL, SNACK, changeMeters, createDay, ensureToday, meters, score, emptyStore, dateKey } from './model'
+import { MOOD_OPTIONS, moodPhrase } from './mood'
 import { habitStreak, happiness, happinessTone, taskStreak } from './stats'
 
 const T0 = new Date(2026, 5, 10, 9, 0).getTime()
@@ -149,5 +149,27 @@ describe('stats', () => {
     expect(happiness(s, NOW)).toBe(50)
     expect(happiness(store([]), NOW)).toBeNull()
     expect([10, 40, 60, 80, 95].map(happinessTone)).toEqual(['bad', 'warn', 'ok', 'good', 'good'])
+  })
+})
+
+describe('mood override', () => {
+  it('sets the score exactly while keeping logged events', () => {
+    let d = base({ events: [{ id: 'e', at: T0, text: 'x', mood: 3 }], todos: [{ id: 't', text: 't', done: true }] })
+    expect(score(d)).toBe(6)
+    d = setScore(d, -10)
+    expect(score(d)).toBe(-10)
+    expect(d.events).toHaveLength(1)
+    d = setScore(d, 20)
+    expect(score(d)).toBe(20)
+  })
+  it('stays exact when the raw total exceeds the clamp, and later events still apply', () => {
+    const d = setScore(base({ startMood: 20, events: [{ id: 'e', at: T0, text: 'x', mood: 3 }] }), 0)
+    expect(score(d)).toBe(0)
+    expect(score({ ...d, events: [...d.events, { id: 'f', at: T0, text: 'y', mood: -1 }] })).toBe(-1)
+  })
+  it('offers nine canned phrases that map back to themselves', () => {
+    expect(MOOD_OPTIONS).toHaveLength(9)
+    for (const o of MOOD_OPTIONS) expect(moodPhrase(o.score)).toBe(o.phrase)
+    expect(MOOD_OPTIONS[0].score).toBe(20)
   })
 })

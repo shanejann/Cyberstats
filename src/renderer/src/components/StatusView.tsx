@@ -25,7 +25,7 @@ export function StatusView({ day, now, actions }: Props): React.JSX.Element {
         <EventLog events={day.events} readOnly={readOnly} onAdd={actions?.addEvent ?? noop} />
       </div>
       <div className="col-right">
-        <EmotionalStatus score={score(day)} readOnly={readOnly} />
+        <EmotionalStatus score={score(day)} readOnly={readOnly} onOverride={actions?.overrideMood ?? noop} />
         <TodoList
           todos={day.todos}
           readOnly={readOnly}

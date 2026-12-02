@@ -227,6 +227,25 @@ body::after {
 .emotion-icon { width: 30px; height: 30px; filter: drop-shadow(0 0 5px var(--t)); transition: color 0.4s; }
 .emotion-text { font-size: 19px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 12px color-mix(in srgb, var(--t) 55%, transparent); }
 
+/* manual override dropdown */
+.emotion-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.emotion-head .section-title { margin-bottom: 0; }
+.override { position: relative; }
+.override-btn { height: 28px; font-size: 11px; padding: 0 14px; }
+.override-btn[aria-expanded="true"], .override-btn[aria-expanded="true"]:hover:not(:disabled) {
+  color: var(--crit); background: rgba(255, 59, 78, 0.12); border-color: var(--crit); box-shadow: 0 0 14px rgba(255, 59, 78, 0.45);
+}
+.override-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; margin: 0; padding: 4px; list-style: none;
+  background: #08141d; border: 1px solid var(--line-bright); box-shadow: 0 0 18px rgba(25, 227, 255, 0.25);
+}
+.override-opt {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; letter-spacing: 0.06em; padding: 8px 10px;
+  color: var(--text); background: transparent; border: 0; cursor: pointer;
+}
+.override-opt:hover, .override-opt:focus-visible { background: rgba(25, 227, 255, 0.12); color: var(--aqua); outline: none; }
+.override-opt.current { color: var(--aqua); font-weight: 700; }
+
 /* ---------- history ---------- */
 .history { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 48px; max-width: 1200px; }
 .history-side { border-right: 1px solid var(--line); padding-right: 32px; align-self: start; }

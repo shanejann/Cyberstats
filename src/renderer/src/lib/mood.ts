@@ -17,6 +17,12 @@ export function moodBucket(score: number): number {
   return Math.round(Math.max(-SCORE_LIMIT, Math.min(SCORE_LIMIT, score)) / 5)
 }
 
+/** Canned statuses for the manual override, best first; `score` is the value each one sets. */
+export const MOOD_OPTIONS = Object.keys(PHRASES)
+  .map(Number)
+  .sort((a, b) => b - a)
+  .map((b) => ({ score: b * 5, phrase: PHRASES[b] }))
+
 export const moodPhrase = (score: number): string => PHRASES[moodBucket(score)]
 
 /** Short words for the trend chart's y axis, one per 5 points. */

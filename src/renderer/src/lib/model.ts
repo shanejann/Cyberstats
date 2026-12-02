@@ -152,14 +152,24 @@ export function allDone(todos: Todo[]): boolean {
 /** A day with no todos counts as complete. */
 export const isComplete = (day: Day): boolean => allDone(day.todos)
 
-/** Hidden emotional score, always derived from the day's data. */
-export function score(day: Day): number {
+/** Everything logged today that moves the score (excludes startMood), unclamped. */
+function earned(day: Day): number {
   const events = day.events.reduce((sum, e) => sum + e.mood, 0)
   const done = day.todos.filter((t) => t.done).length
   const bonus = day.todos.length > 0 && allDone(day.todos) ? ALL_DONE_BONUS : 0
   const habits =
     HABITS.reduce((sum, h) => sum + (day.habits?.[h.id] ? h.mood : 0), 0) + (allHabitsDone(day) ? ALL_HABITS_BONUS : 0)
-  return clamp(day.startMood + events + done + bonus + habits, -SCORE_LIMIT, SCORE_LIMIT)
+  return events + done + bonus + habits
+}
+
+/** Hidden emotional score, always derived from the day's data. */
+export function score(day: Day): number {
+  return clamp(day.startMood + earned(day), -SCORE_LIMIT, SCORE_LIMIT)
+}
+
+/** Manual override: moves startMood so the score is exactly `target`; logged events are kept. */
+export function setScore(day: Day, target: number): Day {
+  return { ...day, startMood: clamp(target, -SCORE_LIMIT, SCORE_LIMIT) - earned(day) }
 }
 
 export function createDay(date: string, now: number, prev?: Day): Day {
