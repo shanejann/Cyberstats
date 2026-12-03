@@ -1,11 +1,11 @@
-import { type Store, SCORE_LIMIT, allHabitsDone, dateKey, isComplete, score } from './model'
+import { type Store, SCORE_LIMIT, allHabitsDone, dateKey, dayKey, isComplete, parseKey, score } from './model'
 
 export const HAPPINESS_DAYS = 14
 const MAX_LOOKBACK = 800
 
 /** Date keys for `now` and the days before it, newest first. */
 function lookback(now: number, n: number): string[] {
-  const t = new Date(now)
+  const t = parseKey(dayKey(now))
   return Array.from({ length: n }, (_, i) => dateKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - i)))
 }
 

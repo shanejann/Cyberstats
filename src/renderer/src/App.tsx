@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { HistoryView } from './components/HistoryView'
 import { StatusView } from './components/StatusView'
 import { TrendView } from './components/TrendView'
+import { parseKey } from './lib/model'
 import { useStore } from './lib/useStore'
 
 type Tab = 'status' | 'history' | 'trend'
@@ -31,10 +32,10 @@ export default function App(): React.JSX.Element {
           ))}
         </nav>
         <span className="today">
-          {new Date(now).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}
+          {parseKey(today).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()}
         </span>
       </header>
-      <main className="content">
+      <main className={`content${store && tab === 'status' ? ' fill' : ''}`}>
         {!store ? (
           <p className="empty big">INITIALISING…</p>
         ) : tab === 'status' ? (

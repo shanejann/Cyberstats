@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { type Store, dateKey, parseKey } from '../lib/model'
+import { type Store, dateKey, dayKey, parseKey } from '../lib/model'
 import { CalendarPicker } from './CalendarPicker'
 import { StatTiles } from './StatTiles'
 import { StatusView } from './StatusView'
 import { Typed } from './Typed'
 
 export function HistoryView({ store, now }: { store: Store; now: number }): React.JSX.Element {
-  const today = dateKey(now)
+  const today = dayKey(now)
   const yesterday = dateKey(new Date(parseKey(today).getTime() - 12 * 3_600_000))
   const past = useMemo(() => Object.keys(store.days).filter((k) => k < today).sort(), [store, today])
   const available = useMemo(() => new Set(past), [past])

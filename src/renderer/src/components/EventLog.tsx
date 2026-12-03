@@ -32,7 +32,7 @@ export function EventLog({ events, readOnly, onAdd }: Props): React.JSX.Element 
   }
 
   return (
-    <section className="section">
+    <section className="section grow">
       <h2 className="section-title">
         <Typed text="EVENT LOG" animate={!readOnly} />
       </h2>

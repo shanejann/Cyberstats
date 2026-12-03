@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Day, setScore, completeHabit, undoHabit, UNDO_MS, COFFEE, MEAL, SNACK, changeMeters, createDay, ensureToday, meters, score, emptyStore, dateKey } from './model'
+import { type Day, setScore, completeHabit, undoHabit, UNDO_MS, COFFEE, MEAL, RUN, SNACK, changeMeters, createDay, ensureToday, resumeMeters, meters, score, emptyStore, dateKey, dayKey } from './model'
 import { MOOD_OPTIONS, moodPhrase } from './mood'
 import { habitStreak, happiness, happinessTone, taskStreak } from './stats'
 
@@ -24,24 +24,37 @@ describe('score', () => {
 })
 
 describe('meters', () => {
-  it('starts at 25 and decays 7/10 per hour', () => {
+  it('starts at 25 and decays 10/12 per hour', () => {
     const d = base()
     expect(meters(d, T0)).toEqual({ food: 25, energy: 25 })
-    const m = meters(d, T0 + 2 * 3_600_000)
-    expect(m.food).toBeCloseTo(11)
-    expect(m.energy).toBeCloseTo(5)
+    const m = meters(d, T0 + 1 * 3_600_000)
+    expect(m.food).toBeCloseTo(15)
+    expect(m.energy).toBeCloseTo(13)
   })
   it('applies actions on top of decayed value, clamped', () => {
     const later = T0 + 3_600_000
-    expect(changeMeters(base(), later, MEAL()).food).toBe(100)
-    expect(changeMeters(base(), later, SNACK()).food).toBeCloseTo(18 + 33)
+    expect(changeMeters(base(), later, MEAL()).food).toBeCloseTo(15 + 60)
+    expect(changeMeters(base({ food: 80 }), T0, MEAL()).food).toBe(100)
+    expect(changeMeters(base(), later, SNACK()).food).toBeCloseTo(15 + 25)
     expect(changeMeters(base({ energy: 80 }), T0, COFFEE()).energy).toBe(100)
+    expect(changeMeters(base(), later, RUN()).energy).toBeCloseTo(13 + 25)
   })
-  it('freezes past days at end of day', () => {
-    expect(meters(base(), T0 + 99 * 3_600_000).food).toBeGreaterThanOrEqual(0)
-    const d = base({ food: 100 })
-    const atEnd = meters(d, new Date(2026, 5, 11).getTime()).food
-    expect(meters(d, new Date(2026, 5, 15).getTime()).food).toBe(atEnd)
+  it('stops decaying at 10pm and keeps those values on past days', () => {
+    const d = base({ food: 50, energy: 60, metersAt: new Date(2026, 5, 10, 19).getTime() })
+    const at10 = meters(d, new Date(2026, 5, 10, 22).getTime())
+    expect(at10.food).toBeCloseTo(20)
+    expect(at10.energy).toBeCloseTo(24)
+    expect(meters(d, new Date(2026, 5, 11, 1).getTime())).toEqual(at10)
+    expect(meters(d, new Date(2026, 5, 15).getTime())).toEqual(at10)
+  })
+  it('holds a day created unfocused at its start values until resumed', () => {
+    const created = createDay('2026-06-11', new Date(2026, 5, 11, 4, 5).getTime(), undefined, false)
+    const wake = new Date(2026, 5, 11, 8, 30).getTime()
+    expect(meters(created, wake)).toEqual({ food: 25, energy: 25 })
+    const resumed = resumeMeters(created, wake)
+    expect(resumed.awaitingFocus).toBeUndefined()
+    expect(meters(resumed, wake + 3_600_000).food).toBeCloseTo(15)
+    expect(resumeMeters(resumed, wake + 5)).toBe(resumed)
   })
 })
 
@@ -66,6 +79,30 @@ describe('rollover', () => {
     const s = ensureToday(emptyStore(), T0)
     expect(s.days[dateKey(T0)].startMood).toBe(0)
     expect(ensureToday(s, T0)).toBe(s)
+  })
+  it('does not roll over until 4am; the late-night hours still belong to the previous day', () => {
+    const night = new Date(2026, 5, 11, 1, 30).getTime()
+    expect(dayKey(night)).toBe('2026-06-10')
+    expect(dayKey(new Date(2026, 5, 11, 3, 59).getTime())).toBe('2026-06-10')
+    expect(dayKey(new Date(2026, 5, 11, 4).getTime())).toBe('2026-06-11')
+    const s = ensureToday(emptyStore(), T0)
+    expect(ensureToday(s, night, false)).toBe(s)
+  })
+  it('creates the new day unfocused overnight, then starts decay on first focus', () => {
+    const s = ensureToday(emptyStore(), T0)
+    const at4 = new Date(2026, 5, 11, 4, 1).getTime()
+    const s2 = ensureToday(s, at4, false)
+    expect(s2.days['2026-06-11'].awaitingFocus).toBe(true)
+    expect(ensureToday(s2, at4 + 60_000, false)).toBe(s2)
+    const wake = new Date(2026, 5, 11, 8, 30).getTime()
+    const s3 = ensureToday(s2, wake, true)
+    expect(s3.days['2026-06-11'].awaitingFocus).toBeUndefined()
+    expect(s3.days['2026-06-11'].metersAt).toBe(wake)
+    expect(meters(s3.days['2026-06-11'], wake + 3_600_000).food).toBeCloseTo(15)
+  })
+  it('starts decaying immediately when created while focused', () => {
+    const s = ensureToday(emptyStore(), new Date(2026, 5, 11, 4, 1).getTime(), true)
+    expect(s.days['2026-06-11'].awaitingFocus).toBeUndefined()
   })
 })
 

@@ -21,6 +21,8 @@ export interface Day {
   energy: number
   /** epoch ms at which `food` / `energy` were valid (decay is applied from here) */
   metersAt: number
+  /** day was created while the app was unfocused: meters sit at their start value until the window is focused */
+  awaitingFocus?: boolean
   startMood: number
   events: LogEvent[]
   todos: Todo[]
@@ -44,8 +46,12 @@ export const MOODS: { value: Mood; symbol: string; label: string }[] = [
 ]
 
 export const START_LEVEL = 25
-export const FOOD_DECAY_PER_HOUR = 7
-export const ENERGY_DECAY_PER_HOUR = 10
+export const FOOD_DECAY_PER_HOUR = 10
+export const ENERGY_DECAY_PER_HOUR = 12
+/** A new day is only created at/after this local hour, so late nights still belong to the previous day. */
+export const DAY_START_HOUR = 4
+/** Meters stop decaying at this local hour and stay put until the next day starts. */
+export const DECAY_FREEZE_HOUR = 22
 export const CARRY_PENALTY = 3
 export const SCORE_LIMIT = 20
 export const ALL_DONE_BONUS = 2
@@ -66,22 +72,31 @@ export function dateKey(d: Date | number): string {
   return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`
 }
 
+/** Key of the app day `now` belongs to: before DAY_START_HOUR it is still the previous calendar date. */
+export function dayKey(now: number): string {
+  return dateKey(now - DAY_START_HOUR * HOUR)
+}
+
 export function parseKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
-export function endOfDay(key: string): number {
+/** Moment decay stops for a day (DECAY_FREEZE_HOUR on its date). */
+export function decayEnd(key: string): number {
   const d = parseKey(key)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), DECAY_FREEZE_HOUR).getTime()
 }
 
 export const emptyStore = (): Store => ({ version: 1, days: {} })
 
-/** Meter values at `now`, with linear decay. Past days are frozen at the end of their day. */
+/**
+ * Meter values at `now`, with linear decay. Decay stops at DECAY_FREEZE_HOUR (so past days keep
+ * their 10pm values) and does not run while the day is still awaiting its first focus.
+ */
 export function meters(day: Day, now: number): { food: number; energy: number } {
-  const at = Math.min(now, endOfDay(day.date))
-  const hours = Math.max(0, at - day.metersAt) / HOUR
+  const at = Math.min(now, decayEnd(day.date))
+  const hours = day.awaitingFocus ? 0 : Math.max(0, at - day.metersAt) / HOUR
   return {
     food: clamp(day.food - FOOD_DECAY_PER_HOUR * hours, 0, 100),
     energy: clamp(day.energy - ENERGY_DECAY_PER_HOUR * hours, 0, 100)
@@ -97,14 +112,15 @@ export function changeMeters(day: Day, now: number, change: MeterChange): Day {
     ...day,
     food: clamp(change.food ? change.food(cur.food) : cur.food, 0, 100),
     energy: clamp(change.energy ? change.energy(cur.energy) : cur.energy, 0, 100),
-    metersAt: now
+    metersAt: now,
+    awaitingFocus: undefined
   }
 }
 
-export const MEAL = (): MeterChange => ({ food: () => 100 })
-export const SNACK = (): MeterChange => ({ food: (v) => v + 33 })
+export const MEAL = (): MeterChange => ({ food: (v) => v + 60 })
+export const SNACK = (): MeterChange => ({ food: (v) => v + 25 })
 export const COFFEE = (): MeterChange => ({ energy: (v) => v + 50 })
-export const RUN = (): MeterChange => ({ energy: (v) => v + 50 })
+export const RUN = (): MeterChange => ({ energy: (v) => v + 25 })
 
 export const HABITS: { id: HabitId; label: string; energy: number; mood: number }[] = [
   { id: 'brush', label: 'Brush teeth', energy: 5, mood: 1 },
@@ -172,13 +188,15 @@ export function setScore(day: Day, target: number): Day {
   return { ...day, startMood: clamp(target, -SCORE_LIMIT, SCORE_LIMIT) - earned(day) }
 }
 
-export function createDay(date: string, now: number, prev?: Day): Day {
+/** `focused: false` creates the day with its meters held at the start value until `resumeMeters`. */
+export function createDay(date: string, now: number, prev?: Day, focused = true): Day {
   const startMood = prev && !isComplete(prev) ? Math.max(-SCORE_LIMIT, prev.startMood - CARRY_PENALTY) : 0
   return {
     date,
     food: START_LEVEL,
     energy: START_LEVEL,
     metersAt: now,
+    ...(focused ? {} : { awaitingFocus: true }),
     startMood,
     events: [],
     habits: {},
@@ -186,15 +204,30 @@ export function createDay(date: string, now: number, prev?: Day): Day {
   }
 }
 
-/** Returns the same store object if today already exists. */
-export function ensureToday(store: Store, now: number): Store {
-  const key = dateKey(now)
-  if (store.days[key]) return store
+/** Starts decay on a day that was created unfocused; any other day is returned unchanged. */
+export function resumeMeters(day: Day, now: number): Day {
+  return day.awaitingFocus ? { ...day, metersAt: now, awaitingFocus: undefined } : day
+}
+
+/**
+ * Makes sure today (per `dayKey`) exists, creating it unfocused if the window isn't focused,
+ * and starts its decay once `focused`. Returns the same store object when nothing changes.
+ */
+export function ensureToday(store: Store, now: number, focused = true): Store {
+  const key = dayKey(now)
+  const existing = store.days[key]
+  if (existing) {
+    if (!focused || !existing.awaitingFocus) return store
+    return { ...store, days: { ...store.days, [key]: resumeMeters(existing, now) } }
+  }
   const prevKey = Object.keys(store.days)
     .filter((k) => k < key)
     .sort()
     .pop()
-  return { ...store, days: { ...store.days, [key]: createDay(key, now, prevKey ? store.days[prevKey] : undefined) } }
+  return {
+    ...store,
+    days: { ...store.days, [key]: createDay(key, now, prevKey ? store.days[prevKey] : undefined, focused) }
+  }
 }
 
 export function normalizeStore(raw: unknown): Store {

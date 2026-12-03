@@ -14,11 +14,12 @@ const fmt = (n: number): string => `${n > 0 ? '+' : '−'}${Math.abs(n)}`
 interface Props {
   day: Day
   readOnly: boolean
+  late: boolean
   onComplete: (id: HabitId) => void
   onUndo: (id: HabitId) => void
 }
 
-export function HabitsRow({ day, readOnly, onComplete, onUndo }: Props): React.JSX.Element {
+export function HabitsRow({ day, readOnly, late, onComplete, onUndo }: Props): React.JSX.Element {
   const habits = day.habits ?? {}
   const all = HABITS.every((h) => habits[h.id])
   const undoAt = day.habitUndo?.at
@@ -44,7 +45,7 @@ export function HabitsRow({ day, readOnly, onComplete, onUndo }: Props): React.J
             <button
               key={h.id}
               type="button"
-              className={`habit ${done ? 'done' : ''} ${undoable ? 'undoable' : ''}`}
+              className={`habit ${done ? 'done' : ''} ${undoable ? 'undoable' : ''} ${late && !done ? 'at-risk' : ''}`}
               style={undoable ? { ['--elapsed' as string]: `-${Date.now() - day.habitUndo!.at}ms` } : undefined}
               title={undoable ? `${h.label} — click to undo` : `${h.label} — ${effect}${done ? ' (done today)' : ''}`}
               aria-label={undoable ? `Undo ${h.label}` : h.label}

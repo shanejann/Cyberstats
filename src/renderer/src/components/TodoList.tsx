@@ -7,12 +7,13 @@ import { Typed } from './Typed'
 interface Props {
   todos: Todo[]
   readOnly: boolean
+  late: boolean
   onAdd: (text: string) => void
   onToggle: (id: string) => void
   onRemove: (id: string) => void
 }
 
-export function TodoList({ todos, readOnly, onAdd, onToggle, onRemove }: Props): React.JSX.Element {
+export function TodoList({ todos, readOnly, late, onAdd, onToggle, onRemove }: Props): React.JSX.Element {
   const [text, setText] = useState('')
   const isFresh = useFreshIds(todos)
   const done = todos.filter((t) => t.done).length
@@ -26,7 +27,7 @@ export function TodoList({ todos, readOnly, onAdd, onToggle, onRemove }: Props):
   }
 
   return (
-    <section className="section">
+    <section className="section grow">
       <h2 className="section-title">
         <Typed text="TO-DO" animate={!readOnly} />
         {todos.length > 0 && (
@@ -53,7 +54,7 @@ export function TodoList({ todos, readOnly, onAdd, onToggle, onRemove }: Props):
       <ul className="todos">
         {todos.length === 0 && <li className="empty">{readOnly ? 'No tasks.' : 'No tasks. Enjoy it.'}</li>}
         {todos.map((t) => (
-          <li key={t.id} className={`todo ${t.done ? 'done' : ''}`}>
+          <li key={t.id} className={`todo ${t.done ? 'done' : ''} ${late && !t.done ? 'at-risk' : ''}`}>
             <label className="check">
               <input type="checkbox" checked={t.done} disabled={readOnly} onChange={() => onToggle(t.id)} />
               <span className="box" />

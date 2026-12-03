@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   type Day, type HabitId, type MeterChange, type Mood, type Store,
-  changeMeters, completeHabit, setScore, dateKey, emptyStore, ensureToday, normalizeStore, uid, undoHabit
+  changeMeters, completeHabit, setScore, dayKey, emptyStore, ensureToday, normalizeStore, uid, undoHabit
 } from './model'
 
 declare global {
@@ -26,19 +26,24 @@ export function useStore() {
     window.api.load().then((raw) => {
       const t = Date.now()
       setNow(t)
-      setStore(ensureToday(normalizeStore(raw ?? emptyStore()), t))
+      setStore(ensureToday(normalizeStore(raw ?? emptyStore()), t, document.hasFocus()))
       loaded.current = true
     })
   }, [])
 
-  // clock tick: drives meter decay and midnight rollover
+  // clock tick: drives meter decay and the 4am rollover (a day made while unfocused starts decaying once focused)
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const tick = (): void => {
       const t = Date.now()
       setNow(t)
-      setStore((s) => (s ? ensureToday(s, t) : s))
-    }, TICK_MS)
-    return () => window.clearInterval(id)
+      setStore((s) => (s ? ensureToday(s, t, document.hasFocus()) : s))
+    }
+    const id = window.setInterval(tick, TICK_MS)
+    window.addEventListener('focus', tick)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('focus', tick)
+    }
   }, [])
 
   // debounced persistence
@@ -48,7 +53,7 @@ export function useStore() {
     return () => window.clearTimeout(id)
   }, [store])
 
-  const today = dateKey(now)
+  const today = dayKey(now)
 
   const updateToday = useCallback((fn: (d: Day) => Day) => {
     const t = Date.now()
@@ -56,7 +61,7 @@ export function useStore() {
     setStore((s) => {
       if (!s) return s
       const withToday = ensureToday(s, t)
-      const key = dateKey(t)
+      const key = dayKey(t)
       return { ...withToday, days: { ...withToday.days, [key]: fn(withToday.days[key]) } }
     })
   }, [])

@@ -1,4 +1,4 @@
-import { type Day, meters, score } from '../lib/model'
+import { type Day, DAY_START_HOUR, meters, score } from '../lib/model'
 import type { Actions } from '../lib/useStore'
 import { EmotionalStatus } from './EmotionalStatus'
 import { EventLog } from './EventLog'
@@ -16,11 +16,14 @@ interface Props {
 export function StatusView({ day, now, actions }: Props): React.JSX.Element {
   const readOnly = !actions
   const m = meters(day, now)
+  // after 5pm, anything still undone puts today's streaks at risk
+  const hour = new Date(now).getHours()
+  const late = !readOnly && (hour >= 17 || hour < DAY_START_HOUR)
   const noop = (): void => {}
   return (
-    <div className="status-grid">
+    <div className={`status-grid${readOnly ? '' : ' fill'}`}>
       <div className="col-left">
-        <HabitsRow day={day} readOnly={readOnly} onComplete={actions?.completeHabit ?? noop} onUndo={actions?.undoHabit ?? noop} />
+        <HabitsRow day={day} readOnly={readOnly} late={late} onComplete={actions?.completeHabit ?? noop} onUndo={actions?.undoHabit ?? noop} />
         <HealthSection food={m.food} energy={m.energy} readOnly={readOnly} onAdjust={actions?.adjustMeters ?? noop} />
         <EventLog events={day.events} readOnly={readOnly} onAdd={actions?.addEvent ?? noop} />
       </div>
@@ -29,6 +32,7 @@ export function StatusView({ day, now, actions }: Props): React.JSX.Element {
         <TodoList
           todos={day.todos}
           readOnly={readOnly}
+          late={late}
           onAdd={actions?.addTodo ?? noop}
           onToggle={actions?.toggleTodo ?? noop}
           onRemove={actions?.removeTodo ?? noop}
